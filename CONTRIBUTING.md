@@ -22,3 +22,9 @@ node Tests/rates.cjs "$HOME/Library/Application Support/EchoCode/T3-Longyan-stag
 ```
 
 Swift 部分用 `bash build.sh` 和 `bash Tools/build-voice.sh` 验证。不要在开发测试时替换自己正在使用的前端。分享截图前检查侧栏、用户名和项目路径。
+
+## Contributing in English
+
+Please include macOS, T3 and EchoCode versions, a fictional input, expected behavior and actual results. For playback issues, mention the rate, any pauses and segment boundaries. Never include private chats, credentials, generated frontend files or logs with personal information.
+
+Fork this repository, create a branch for one change, and run the offline checks above. The staged frontend and rate tests require T3 Code (Beta) 0.1.16. Build the Swift components with `bash build.sh` and `bash Tools/build-voice.sh`. Review your diff, push the branch and open a pull request targeting this repository’s main branch. Describe the issue and how you verified your fix.

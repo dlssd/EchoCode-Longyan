@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.5.1
+
+- 中英文图文教程与贡献说明。原创代码采用 MIT 许可证，署名 dlssd。播放器逻辑未改动。
+- Illustrated guides in Chinese and English, contribution instructions and an MIT license for original code. No playback changes.
+
 ## 0.5.0
 
 - 支持按文字位置拖动进度条，向前或向后跳转 10 秒。
