@@ -1,0 +1,15 @@
+.build/
+.DS_Store
+.env*
+*.sqlite*
+*.app/
+*.zip
+*.aiff
+docs/demo.m4a
+pair
+T3-Longyan*/
+*.log
+*.wav
+*.pem
+*.key
+*.ndjson
