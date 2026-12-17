@@ -17,8 +17,9 @@ const lyStore=Rn.longyan={
 Pn.store=lyStore;
 ${timeline}
 `
-function update(file,s){
+function update(file,s,record){
  function swap(a,b){
+   if(record)return record.push([a,b]);
    if(s.split(a).length!==2)throw Error('T3 version mismatch: '+a)
    s=s.replace(a,()=>b)
  }

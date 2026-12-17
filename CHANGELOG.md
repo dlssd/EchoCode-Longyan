@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.6.0
+
+- Apple silicon DMG with bilingual instructions, in-app T3 setup, version checks and removal.
+- 提供 Apple 芯片版安装包、中文和英文说明、应用内安装、版本校验与移除。
+
 ## 0.5.1
 
 - 中英文图文教程与贡献说明。原创代码采用 MIT 许可证，署名 dlssd。播放器逻辑未改动。

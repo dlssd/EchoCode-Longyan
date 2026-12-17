@@ -2,6 +2,15 @@
 
 **简体中文** · [English](README.en.md) · [更新记录](CHANGELOG.md) · [反馈问题](https://github.com/dlssd/EchoCode-Longyan/issues) · [MIT](LICENSE)
 
+[**下载 Mac 安装包 · Apple 芯片 · 1.9 MB**](https://github.com/dlssd/EchoCode-Longyan/releases/download/v0.6.0/EchoCode-Longyan-0.6.0-arm64.dmg) · [SHA-256 校验文件](https://github.com/dlssd/EchoCode-Longyan/releases/download/v0.6.0/EchoCode-Longyan-0.6.0-arm64.dmg.sha256) · [安装说明](Tools/QuickStart.txt)
+
+**macOS 14 及以上。** 安装包使用临时签名，未经 Apple 公证，系统可能阻止打开。请保留系统安全保护，参阅 [Apple 说明](https://support.apple.com/zh-cn/102445)。
+
+1. 打开 DMG，把 EchoCode 拖进「应用程序」再启动。无需编译或安装开发工具。
+2. 打开「语音设置」，填写自己的百炼北京业务空间 ID 和密钥，点「存入钥匙串并试听」。朗读文字会发给百炼，可能计费。
+3. 要接入匹配的 T3 Code (Beta) 0.1.16，点「安装 T3 朗读组件」→「复制前端路径」，在 T3「查看 → 使用自定义前端」粘贴并选择信任的前端，随后选择「百炼云端 · 龙颜」。已有安装不会被覆盖。
+4. 卸载前先恢复 T3 内置前端，再点「停用并移除」。仅适用于本安装器创建的组件。
+
 ![播放器示意图，支持变速、前后跳转 10 秒和分段缓冲](docs/player-zh.png)
 
 ## 我为什么做这个工具
@@ -16,13 +25,13 @@
 
 ## 第一次使用
 
-**适配范围**　Apple 芯片 Mac、macOS 14+、T3 Code (Beta) 0.1.16。只提供源码，请从当前 main 分支构建。其他版本可能无法匹配前端资源。项目独立维护，未经 T3 Code 或阿里云官方认证。
+**适配范围**　Apple 芯片 Mac、macOS 14+、T3 Code (Beta) 0.1.16。下方命令供希望自行编译的用户使用。其他版本可能无法匹配前端资源。项目独立维护，未经 T3 Code 或阿里云官方认证。
 
 **云端费用**　龙颜由阿里云百炼合成，不用下载语音模型。朗读文字会发给百炼。请先核对[北京地域免费额度](https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota)，如只接受免费用量，请先开启该模型的「免费额度用完即停」并确认生效。没有可用额度且保护未开启时可能收费。
 
-### 1 · 构建并打开 EchoCode
+### 1 · 从源码构建（DMG 用户跳过）
 
-安装 Xcode Command Line Tools。若还要接入 T3 的朗读按钮，请准备 Node.js 22+ 和 Python 3，并确认 T3 安装在 `/Applications/T3 Code (Beta).app`。以下命令在终端运行。
+源码构建需 Xcode Command Line Tools 和 Node.js 22+。手动安装脚本另需 Python 3，并确认 T3 安装在 `/Applications/T3 Code (Beta).app`。以下命令在终端运行。
 
 ```sh
 git clone https://github.com/dlssd/EchoCode-Longyan.git
@@ -37,7 +46,7 @@ open .build/EchoCode.app
 
 只想听简报，到这里就可以了。选一条任务，点「龙颜读简报」。没有匹配的会话时，按 ⌘N 粘贴文字试用。
 
-### 3 · 在 T3 Code 里直接播放
+### 3 · 手动安装（已在应用内安装请跳过）
 
 在刚才的项目目录执行以下命令。脚本会生成本机前端副本，并注册当前用户的按需启动工具。自定义前端能访问已连接环境并以你的权限执行命令，请先审阅脚本，确认信任后再启用。
 
