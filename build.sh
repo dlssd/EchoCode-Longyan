@@ -9,6 +9,9 @@ mkdir -p "$app/MacOS" "$app/Resources"
 swiftc -O -swift-version 5 -parse-as-library -target "$(uname -m)-apple-macosx14.0" Sources/*.swift -o "$app/MacOS/EchoCode"
 swift Tools/Icon.swift
 iconutil -c icns .build/EchoCode.iconset -o "$app/Resources/EchoCode.icns"
+bash Tools/build-voice.sh
+node Tools/recipe.cjs "$app/Resources/recipe.json"
+cp Tools/longyan.js .build/T3Longyan LICENSE THIRD_PARTY_NOTICES.md "$app/Resources/"
 cp Tools/Info.plist "$app/"
 codesign --force -s - .build/EchoCode.app
 codesign --verify --strict .build/EchoCode.app

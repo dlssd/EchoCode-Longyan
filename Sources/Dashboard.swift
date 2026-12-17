@@ -272,6 +272,7 @@ struct Dashboard: View {
         "查看百炼免费额度",
         destination: URL(
           string: "https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota")!)
+      SetupView()
     }.onAppear {
       route.workspace =
         (try? Longyan.load().0.workspace) ?? UserDefaults.standard.string(forKey: "workspace") ?? ""

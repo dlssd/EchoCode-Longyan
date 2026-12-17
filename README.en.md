@@ -2,6 +2,15 @@
 
 [简体中文](README.md) · **English** · [Report an issue](https://github.com/dlssd/EchoCode-Longyan/issues) · [MIT](LICENSE)
 
+[**Download for Apple silicon · 1.9 MB**](https://github.com/dlssd/EchoCode-Longyan/releases/download/v0.6.0/EchoCode-Longyan-0.6.0-arm64.dmg) · [SHA-256](https://github.com/dlssd/EchoCode-Longyan/releases/download/v0.6.0/EchoCode-Longyan-0.6.0-arm64.dmg.sha256) · [Quick start](Tools/QuickStart.txt)
+
+**macOS 14+ · ad-hoc signed, not notarized by Apple.** macOS may block this build. Keep system protections enabled. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+
+1. Drag EchoCode into Applications and launch the installed copy. No build tools required.
+2. In 语音设置, enter your own Beijing workspace ID and key and preview the voice. Text is sent to Alibaba Cloud and may incur charges.
+3. For the matching T3 Code (Beta) 0.1.16 build, select 安装 T3 朗读组件, then 复制前端路径. Paste into View → Use Custom Frontend and choose 百炼云端 · 龙颜. Only trust reviewed frontends. Existing installations are not overwritten.
+4. Restore the bundled T3 frontend before selecting 停用并移除 to remove components installed by this version.
+
 ![Illustration of the playback controls, buffer and speed selector](docs/player-en.png)
 
 ## Why I built this
@@ -16,13 +25,13 @@ I used to copy each reply into ChatGPT to hear it read aloud. Now I play the ful
 
 ## Quick start
 
-This independent community project targets **T3 Code (Beta) 0.1.16 on Apple silicon, macOS 14+**. It has no official affiliation with T3 Code or Alibaba Cloud. Build from the main branch. The adapter expects specific asset names and may fail on other releases.
+This independent community project targets **T3 Code (Beta) 0.1.16 on Apple silicon, macOS 14+**. It has no official affiliation with T3 Code or Alibaba Cloud. The commands below are for source builds. The adapter expects specific asset names and may fail on other releases.
 
 **Privacy and cost.** Longyan is a cloud voice. Text goes to Alibaba Cloud Model Studio for synthesis. No local voice model is required. Check your [Beijing quota](https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota) first. To avoid paid usage, enable the model’s free-tier-only switch and confirm it is active before testing. Calls may incur charges otherwise.
 
-### 1 · Build EchoCode
+### 1 · Build from source (skip for DMG)
 
-Install Xcode Command Line Tools. For the optional T3 controls, also install Node.js 22+ and Python 3. The adapter expects T3 at `/Applications/T3 Code (Beta).app`.
+Install Xcode Command Line Tools and Node.js 22+. Manual helper installation also requires Python 3. The adapter expects T3 at `/Applications/T3 Code (Beta).app`.
 
 ```sh
 git clone https://github.com/dlssd/EchoCode-Longyan.git
@@ -37,7 +46,7 @@ Create a [Beijing API key](https://bailian.console.aliyun.com/cn-beijing/model/s
 
 For a briefing, select a task and click **龙颜读简报**. Press ⌘N to paste a reply if the list is empty. The app UI is primarily Chinese.
 
-### 3 · Add playback to T3 Code
+### 3 · Manual integration (skip after in-app setup)
 
 Review the scripts first. A custom frontend can access connected environments and run commands with your privileges. From the same folder, generate a local frontend copy and register the on-demand helper for your macOS user.
 
