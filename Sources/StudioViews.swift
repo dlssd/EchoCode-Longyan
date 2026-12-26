@@ -1223,14 +1223,19 @@ struct SettingsCenterView: View {
       VStack(alignment: .leading, spacing: 4) {
         Text("百炼 API Key").font(.caption).foregroundStyle(Color.dim)
         SecureField(
-          studio.hasSavedCredentials ? "已安全保存在钥匙串（留空则保持当前密钥不变）" : "粘贴 sk- 开头的百炼 API Key",
+          studio.hasSavedCredentials ? "已安全保存（留空则保持当前密钥不变）" : "粘贴 sk- 开头的百炼 API Key",
           text: $studio.apiKeyInput
         )
         .textFieldStyle(.roundedBorder)
       }
 
+      Toggle("同时写入本机私密凭据（0600 仅本人可读），让 T3 Code / AI 调用不再弹 Mac 开机密码", isOn: $studio.allowLocalNoPrompt)
+        .toggleStyle(.checkbox)
+        .font(.system(size: 12.5))
+        .foregroundStyle(Color.ink)
+
       HStack(spacing: 10) {
-        Button("保存到钥匙串") {
+        Button("保存设置") {
           studio.saveCredentials()
         }
         .buttonStyle(.borderedProminent)
@@ -1250,6 +1255,37 @@ struct SettingsCenterView: View {
         .buttonStyle(.bordered)
         .disabled(studio.isTestingConnection)
       }
+
+      // Dedicated no-prompt AI bridge card
+      HStack(alignment: .center, spacing: 10) {
+        Image(systemName: studio.hasLocalNoPromptFile ? "checkmark.shield.fill" : "lock.open.fill")
+          .foregroundStyle(studio.hasLocalNoPromptFile ? Color.tealAccent : Color.orange)
+          .font(.system(size: 16))
+        VStack(alignment: .leading, spacing: 2) {
+          Text(
+            studio.hasLocalNoPromptFile
+              ? "本机 AI 免密调用已开启（T3 Code 调用 echo-voice 不再弹 Mac 开机密码）"
+              : "T3 Code 模型调用时老弹 Mac 开机密码？点右侧按钮一键开启免弹窗调用"
+          )
+          .font(.system(size: 12.5, weight: .semibold))
+          .foregroundStyle(Color.ink)
+          Text("原理：把百炼密钥同步到 ~/Library/Application Support/EchoCode/credentials.json（0600 仅当前 Mac 账号可读，不进项目与 GitHub）。")
+            .font(.system(size: 11))
+            .foregroundStyle(Color.dim)
+        }
+        Spacer()
+        if studio.hasLocalNoPromptFile {
+          Button("切回仅钥匙串") { studio.disableLocalNoPromptNow() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        } else {
+          Button("开启 AI 免密调用") { studio.enableLocalNoPromptNow() }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+        }
+      }
+      .padding(12)
+      .background(studio.hasLocalNoPromptFile ? Color.mintSoft : Color.warnBg, in: RoundedRectangle(cornerRadius: 10))
 
       if let report = studio.connectionReport {
         HStack(alignment: .top, spacing: 10) {

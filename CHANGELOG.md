@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.1.1
+
+- **解决 macOS 上 T3 Code / AI 模型调用 `echo-voice` 时反复弹 Mac 开机密码框的问题**：新增仅当前用户可读（`0600`）的本机私密凭据同步（`~/Library/Application Support/EchoCode/credentials.json`），在「API 与设置」点一次「开启 AI 免密调用」或重新保存密钥后，App 与本机 AI 桥接 `echo-voice` 均免钥匙串密码弹窗直接调用，随时可一键切回仅钥匙串模式。
+
 ## 1.1.0
 
 - **macOS 通用版（Apple Silicon + Intel Mac）**：`EchoCode.app`、`T3Longyan` 与 `echo-voice` 全面升级为 `arm64 + x86_64` Universal 通用二进制，原生支持 M 系列芯片与 Intel 芯片 Mac。

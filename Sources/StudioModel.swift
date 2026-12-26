@@ -268,6 +268,8 @@ final class StudioModel: ObservableObject {
   @Published var workspaceID: String = ""
   @Published var apiKeyInput: String = ""
   @Published var hasSavedCredentials: Bool = false
+  @Published var allowLocalNoPrompt: Bool = true
+  @Published var hasLocalNoPromptFile: Bool = false
   @Published var isTestingConnection: Bool = false
   @Published var connectionReport: ConnectionReport?
 
@@ -340,6 +342,13 @@ final class StudioModel: ObservableObject {
   // MARK: - Credentials & Diagnostics
 
   func refreshCredentialStatus() {
+    hasLocalNoPromptFile = Longyan.hasLocalNoPromptFile
+    if let local = Longyan.loadFromLocalNoPromptFile() {
+      workspaceID = local.workspace
+      hasSavedCredentials = true
+      allowLocalNoPrompt = true
+      return
+    }
     if let creds = try? Longyan.loadCredentials() {
       workspaceID = creds.workspace
       hasSavedCredentials = true
@@ -360,14 +369,39 @@ final class StudioModel: ObservableObject {
       errorBanner = "请先填写百炼 API Key（以 sk- 开头）"
       return
     }
-    if Longyan.save(keyToSave, workspace: ws) {
+    if Longyan.save(keyToSave, workspace: ws, allowLocalNoPrompt: allowLocalNoPrompt) {
+      if !allowLocalNoPrompt { Longyan.removeLocalNoPromptFile() }
       apiKeyInput = ""
       hasSavedCredentials = true
+      hasLocalNoPromptFile = Longyan.hasLocalNoPromptFile
       errorBanner = ""
-      flash("百炼密钥已安全存入钥匙串（与 T3 Code 共用）")
+      flash(
+        hasLocalNoPromptFile
+          ? "密钥已保存，且已开启本机 AI 免弹窗调用（不再弹开机密码）"
+          : "百炼密钥已安全存入钥匙串（与 T3 Code 共用）")
     } else {
       errorBanner = "保存失败：请检查北京业务空间 ID 格式与 API Key（需以 sk- 开头）"
     }
+  }
+
+  func enableLocalNoPromptNow() {
+    errorBanner = ""
+    do {
+      try Longyan.enableLocalNoPromptFromKeychain()
+      hasLocalNoPromptFile = Longyan.hasLocalNoPromptFile
+      hasSavedCredentials = true
+      allowLocalNoPrompt = true
+      flash("已开启 AI 免密调用！以后 T3 Code 调用配音不再弹开机密码")
+    } catch {
+      errorBanner = "无法从钥匙串同步：请先确认已保存百炼 API Key，或在上方重新粘贴一次密钥后点「保存到钥匙串」"
+    }
+  }
+
+  func disableLocalNoPromptNow() {
+    Longyan.removeLocalNoPromptFile()
+    hasLocalNoPromptFile = false
+    allowLocalNoPrompt = false
+    flash("已移除本机免密文件，切回仅钥匙串验证模式")
   }
 
   func runConnectionTest() {

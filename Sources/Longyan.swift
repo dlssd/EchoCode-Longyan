@@ -121,6 +121,7 @@ struct BailianError: LocalizedError {
 enum Longyan {
   static let home = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
     "Library/Application Support/EchoCode")
+  static let localCredFile = home.appendingPathComponent("credentials.json")
   static let identity: [String: Any] = [
     kSecClass as String: kSecClassGenericPassword,
     kSecAttrService as String: "io.github.dlssd.EchoCode.bailian",
@@ -136,7 +137,81 @@ enum Longyan {
     cacheLock.unlock()
   }
 
-  static func save(_ key: String, workspace: String) -> Bool {
+  static var hasLocalNoPromptFile: Bool {
+    FileManager.default.fileExists(atPath: localCredFile.path)
+  }
+
+  static func writeLocalNoPromptFile(workspace: String, key: String) throws {
+    let ws = workspace.trimmed
+    let cleanKey = key.trimmed
+    guard cleanKey.hasPrefix("sk-"), cleanKey.count > 20, CloudRoute(workspace: ws).ready else {
+      throw URLError(.badURL)
+    }
+    let fm = FileManager.default
+    try fm.createDirectory(
+      at: home, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    let payload: [String: String] = ["workspace": ws, "api_key": cleanKey]
+    let data = try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+    let tmp = home.appendingPathComponent(".credentials-\(UUID().uuidString).tmp")
+    guard fm.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600])
+    else {
+      throw URLError(.cannotWriteToFile)
+    }
+    if fm.fileExists(atPath: localCredFile.path) {
+      let _ = try fm.replaceItemAt(localCredFile, withItemAt: tmp)
+    } else {
+      try fm.moveItem(at: tmp, to: localCredFile)
+    }
+    try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: localCredFile.path)
+  }
+
+  static func loadFromLocalNoPromptFile() -> (workspace: String, key: String)? {
+    guard let data = try? Data(contentsOf: localCredFile),
+      let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let ws = (obj["workspace"] as? String)?.trimmed,
+      let key = (obj["api_key"] as? String)?.trimmed,
+      !ws.isEmpty, !key.isEmpty
+    else { return nil }
+    return (ws, key)
+  }
+
+  static func removeLocalNoPromptFile() {
+    try? FileManager.default.removeItem(at: localCredFile)
+    clearCache()
+  }
+
+  static func loadFromKeychainOnly() throws -> (workspace: String, key: String) {
+    var q = identity
+    q[kSecReturnData as String] = true
+    var result: CFTypeRef?
+    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess, let d = result as? Data
+    else { throw URLError(.userAuthenticationRequired) }
+    let parts = String(decoding: d, as: UTF8.self).components(separatedBy: "\n")
+    guard parts.count == 2 else { throw URLError(.badURL) }
+    return (parts[0].trimmed, parts[1].trimmed)
+  }
+
+  /// Syncs existing macOS Keychain credentials into user-only (0600) local config so CLI/AI calls never prompt for Mac login password.
+  static func enableLocalNoPromptFromKeychain() throws {
+    cacheLock.lock()
+    let memCached = cachedCredentials
+    cacheLock.unlock()
+
+    let creds: (workspace: String, key: String)
+    if let existing = loadFromLocalNoPromptFile() {
+      creds = existing
+    } else if let mem = memCached {
+      creds = mem
+    } else {
+      creds = try loadFromKeychainOnly()
+    }
+    try writeLocalNoPromptFile(workspace: creds.workspace, key: creds.key)
+    cacheLock.lock()
+    cachedCredentials = creds
+    cacheLock.unlock()
+  }
+
+  static func save(_ key: String, workspace: String, allowLocalNoPrompt: Bool = true) -> Bool {
     guard key.trimmed.hasPrefix("sk-"), key.trimmed.count > 20,
       CloudRoute(workspace: workspace).ready
     else { return false }
@@ -150,6 +225,9 @@ enum Longyan {
       || (code == errSecDuplicateItem
         && SecItemUpdate(identity as CFDictionary, attrs as CFDictionary) == errSecSuccess)
     if ok {
+      if allowLocalNoPrompt {
+        try? writeLocalNoPromptFile(workspace: ws, key: cleanKey)
+      }
       cacheLock.lock()
       cachedCredentials = (ws, cleanKey)
       cacheLock.unlock()
@@ -166,14 +244,28 @@ enum Longyan {
     }
     cacheLock.unlock()
 
-    var q = identity
-    q[kSecReturnData as String] = true
-    var result: CFTypeRef?
-    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess, let d = result as? Data
-    else { throw URLError(.userAuthenticationRequired) }
-    let parts = String(decoding: d, as: UTF8.self).components(separatedBy: "\n")
-    guard parts.count == 2 else { throw URLError(.badURL) }
-    let creds = (parts[0].trimmed, parts[1].trimmed)
+    // 1. Explicit environment variables (if provided)
+    let env = ProcessInfo.processInfo.environment
+    if let ws = env["ECHOCODE_WORKSPACE"]?.trimmed, let key = env["DASHSCOPE_API_KEY"]?.trimmed,
+      !ws.isEmpty, !key.isEmpty
+    {
+      let creds = (ws, key)
+      cacheLock.lock()
+      cachedCredentials = creds
+      cacheLock.unlock()
+      return creds
+    }
+
+    // 2. User-only (0600) local credential file — zero macOS Keychain password prompts for AI/CLI!
+    if let local = loadFromLocalNoPromptFile() {
+      cacheLock.lock()
+      cachedCredentials = local
+      cacheLock.unlock()
+      return local
+    }
+
+    // 3. Fallback to macOS Keychain
+    let creds = try loadFromKeychainOnly()
     cacheLock.lock()
     cachedCredentials = creds
     cacheLock.unlock()

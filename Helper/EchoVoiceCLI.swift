@@ -175,6 +175,10 @@ struct EchoVoiceCLI {
       if let j = bundle.jsonURL { output["timeline_json"] = j.path }
       printJSON(output)
     } catch {
+      let ns = error as NSError
+      if ns.domain == NSURLErrorDomain && ns.code == NSURLErrorUserAuthenticationRequired {
+        fail("尚未开启免密凭据或钥匙串未授权：请打开 EchoCode →「API 与设置」点击「开启 AI 免密调用」（仅需操作一次），之后 T3 Code / AI 调用不再弹 Mac 开机密码。")
+      }
       fail(error.localizedDescription)
     }
   }
