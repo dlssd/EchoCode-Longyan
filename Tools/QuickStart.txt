@@ -1,24 +1,24 @@
-EchoCode Longyan 1.0.0  |  百炼配音工作台 · Apple silicon · macOS 14+
+EchoCode Longyan 1.1.0  |  macOS 通用版 (Apple Silicon + Intel) · macOS 14+
 https://github.com/dlssd/EchoCode-Longyan
 
 安装前请核对下载页的 SHA-256。本版使用本机临时签名，未经 Apple 公证。
 如果 macOS 阻止运行，请勿关闭系统安全保护。可改用经审阅的源码自行构建。
+（Windows 10/11 64 位用户请在 GitHub Releases 页面下载 EchoCode-Longyan-1.1.0-windows-x64.exe）
 
 1. 把 EchoCode.app 拖到 Applications（应用程序），再从应用程序中打开。
+   配音工作台原生支持 Apple 芯片（M 系列）与 Intel 芯片 Mac。
 2. 在「API 与设置」填入自己的百炼北京业务空间 ID 和 API Key，点「保存到钥匙串」并点击「测试连接 & 异常诊断」。
    建议只授权 qwen-audio-3.1-tts-flash。合成文字会发给阿里云，可能计费。
    希望只用免费额度，请先在百炼控制台开启对应模型的「免费额度用完即停」。
 3. 在「配音工作台」直接粘贴文案，选音色、语气与语速，点「合成配音」即可在右侧查看并点击试听逐句时间轴，
    点「导出音频与时间轴」即可导出 WAV/MP3 与 timestamps.txt / subtitles.srt / timeline.json。
 4. 在「音色库与试音」可免费听 88 个官方 3.1 音色样音，或输入台词实时试音并收藏常用音色。
-5. 可选功能：在「API 与设置」底部仍保留 T3 Code (Beta) 0.1.16 朗读组件的安装与移除入口，与配音工作台独立隔离。
+5. 可选功能：在「API 与设置」底部仍保留 T3 Code (Beta) 0.1.16（Apple 芯片版）朗读组件的安装与移除入口，与配音工作台独立隔离。
 
 English
-This build is ad-hoc signed and not notarized by Apple. Verify the release SHA-256 checksum.
-If macOS blocks it, keep security protections on and build from reviewed source.
-Drag EchoCode.app into Applications and open it. Go to "API 与设置" to enter your Alibaba Cloud
-Model Studio (Beijing) workspace ID and API key, save to macOS Keychain, and run connection diagnostics.
-Enable free-tier-only protection for qwen-audio-3.1-tts-flash before testing if you want to avoid paid usage.
-Paste full scripts in "配音工作台" to synthesize continuous speech with automatic WAV/MP3 + TXT/SRT/JSON
-timestamps, audition 88 built-in official v3.1 voices in "音色库与试音", or optionally manage the isolated
-T3 Code (Beta) 0.1.16 read-aloud helper in Settings.
+Universal binary for both Apple silicon and Intel Macs (macOS 14+). Ad-hoc signed, not notarized by Apple.
+Windows 10/11 x64 users: download EchoCode-Longyan-1.1.0-windows-x64.exe from GitHub Releases.
+Verify the SHA-256 checksum or build from reviewed source.
+Drag EchoCode.app into Applications, open "API 与设置", enter your Alibaba Cloud Model Studio (Beijing)
+workspace ID and API key, save to macOS Keychain, and run connection diagnostics. Enable free-tier-only
+protection for qwen-audio-3.1-tts-flash before testing if you want to avoid paid usage.

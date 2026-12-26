@@ -1,5 +1,11 @@
 # 更新记录
 
+## 1.1.0
+
+- **macOS 通用版（Apple Silicon + Intel Mac）**：`EchoCode.app`、`T3Longyan` 与 `echo-voice` 全面升级为 `arm64 + x86_64` Universal 通用二进制，原生支持 M 系列芯片与 Intel 芯片 Mac。
+- **新增 Windows 10 / 11（64 位）独立版**：新增零依赖跨平台配音工作台（`windows/echo_studio.py`）并通过 GitHub Actions 自动构建独立 `EchoCode-Longyan-1.1.0-windows-x64.exe`；支持 Windows 原生 DPAPI 密钥加密、独立应用窗口启动、全部 88 音色试音台、整段合成与精确时间轴/SRT/JSON 导出及 CLI 调用。
+- **新增 GitHub Actions 多平台自动化构建与发布流水线**（`.github/workflows/release.yml`）。
+
 ## 1.0.0
 
 - **全新升级为「百炼配音工作台」**：彻底与 T3 Code 任务列表解耦，专注于视频与 AI 协作配音流程，无需使用终端。

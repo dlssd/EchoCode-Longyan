@@ -1,0 +1,106 @@
+name: Build & Release (macOS Universal + Windows x64)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: macOS Universal (Apple Silicon + Intel)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build & test macOS Universal app (arm64 + x86_64)
+        run: |
+          bash build.sh
+          bash Tools/package.sh
+          node Tests/timeline.cjs
+          node Tests/playback.cjs
+
+      - name: Upload macOS Universal artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-universal
+          path: |
+            .build/EchoCode-Longyan-*-macos-universal.dmg
+            .build/EchoCode-Longyan-*-macos-universal.dmg.sha256
+
+  build-windows:
+    name: Windows x64 Standalone App
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Windows Studio unit tests
+        run: python -m unittest discover -s windows -p "test_*.py" -v
+
+      - name: Build Windows standalone .exe (PyInstaller)
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          $version = (Select-String -Path windows/echo_studio.py -Pattern 'APP_VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          $exeBase = "EchoCode-Longyan-$version-windows-x64"
+          pyinstaller --onefile --noconsole --clean `
+            --name $exeBase `
+            --add-data "windows/ui.html;." `
+            --add-data "windows/voices_data.json;." `
+            windows/echo_studio.py
+          $exePath = "dist/$exeBase.exe"
+          if (!(Test-Path $exePath)) { throw "Missing built exe: $exePath" }
+          $hash = (Get-FileHash -Algorithm SHA256 $exePath).Hash.ToLower()
+          "$hash  $exeBase.exe" | Out-File -Encoding ascii -NoNewline "$exePath.sha256"
+          Get-Item $exePath, "$exePath.sha256"
+
+      - name: Upload Windows x64 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            dist/EchoCode-Longyan-*-windows-x64.exe
+            dist/EchoCode-Longyan-*-windows-x64.exe.sha256
+
+  publish-release:
+    name: Publish Multi-Platform GitHub Release
+    needs: [build-macos, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          ls -lh release-assets/
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "EchoCode Longyan ${TAG#v} · macOS 通用版 (Apple Silicon + Intel) & Windows x64" \
+              --notes-file CHANGELOG.md
+          fi

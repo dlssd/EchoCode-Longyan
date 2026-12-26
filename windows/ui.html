@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EchoCode · 百炼配音工作台</title>
+<style>
+  :root {
+    --rail: #111b27; --paper: #f7f9fa; --card: #ffffff;
+    --ink: #141f2e; --dim: #5c6b7f; --teal: #007061; --mint: #dff4ef;
+    --border: rgba(20, 31, 46, 0.09); --warn: #fff5e6; --err: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei UI", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--paper); color: var(--ink); height: 100vh; display: flex; overflow: hidden; font-size: 13.5px;
+  }
+  .rail {
+    width: 200px; background: var(--rail); color: #fff; display: flex; flex-direction: column;
+    padding: 20px 12px 16px; flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; }
+  .brand-icon {
+    width: 34px; height: 34px; border-radius: 10px; background: #5eead4; color: var(--rail);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px;
+  }
+  .brand h1 { margin: 0; font-size: 17px; }
+  .brand small { color: rgba(255,255,255,0.65); font-size: 11px; }
+  .status-pill { font-size: 11.5px; color: rgba(255,255,255,0.8); padding: 4px 8px 14px; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #fb923c; }
+  .dot.ok { background: #5eead4; }
+  .nav-btn {
+    border: none; background: transparent; color: rgba(255,255,255,0.88); width: 100%; text-align: left;
+    padding: 10px 12px; border-radius: 9px; cursor: pointer; font-size: 13.5px; margin-bottom: 4px;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.08); }
+  .nav-btn.active { background: rgba(255,255,255,0.16); font-weight: 600; color: #fff; }
+  .rail-foot { margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .rail-link { color: rgba(255,255,255,0.84); text-decoration: none; font-size: 12.5px; padding: 4px 8px; border-radius: 6px; background: none; border: none; text-align: left; cursor: pointer; }
+  .rail-link:hover { background: rgba(255,255,255,0.08); }
+
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .err-bar { background: var(--err); border-bottom: 1px solid #f5c2c2; padding: 10px 18px; display: none; align-items: center; gap: 10px; }
+  .err-bar.show { display: flex; }
+  .page { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .page.active { display: flex; }
+
+  .topbar {
+    background: #fff; border-bottom: 1px solid var(--border); padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .title-input { border: none; font-size: 18px; font-weight: 700; color: var(--ink); outline: none; width: 220px; }
+  .sub { font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .spacer { flex: 1; }
+  .toast { font-size: 12px; background: var(--mint); color: var(--teal); padding: 4px 10px; border-radius: 99px; display: none; }
+  .toast.show { display: inline-block; }
+
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--ink); border-radius: 8px;
+    padding: 7px 13px; font-size: 12.5px; cursor: pointer; font-weight: 500;
+  }
+  .btn:hover { background: #f2f5f7; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .btn.primary:hover { background: #005c4f; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; }
+  .seg-group { display: inline-flex; background: #edf1f4; border-radius: 8px; padding: 2px; }
+  .seg-btn { border: none; background: transparent; padding: 5px 11px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .seg-btn.active { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+  .split { flex: 1; display: grid; grid-template-columns: 1.25fr 1fr; min-height: 0; }
+  .col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .col.right { border-left: 1px solid var(--border); background: #fff; }
+  .scroll { flex: 1; overflow-y: auto; padding: 16px 18px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, input[type="text"], input[type="password"], input[type="number"], textarea {
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-family: inherit; font-size: 13px; color: var(--ink); background: #fff;
+  }
+  textarea { width: 100%; min-height: 210px; resize: vertical; line-height: 1.65; background: var(--paper); padding: 10px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--paper); border-radius: 99px;
+    padding: 3px 9px; font-size: 11px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--teal); color: var(--teal); }
+  .chip.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: var(--mint); color: var(--teal); font-weight: 600; }
+  .badge.warn { background: var(--warn); color: #b45309; }
+
+  .cue {
+    display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--border);
+    border-radius: 10px; background: #fff; margin-bottom: 6px; cursor: pointer; text-align: left; width: 100%;
+  }
+  .cue:hover, .cue.active { background: var(--mint); border-color: rgba(0,112,97,0.45); }
+  .cue-time { font-family: Consolas, monospace; font-size: 11.5px; color: var(--teal); width: 64px; flex-shrink: 0; }
+  pre.code {
+    margin: 0; font-family: Consolas, monospace; font-size: 11.5px; white-space: pre-wrap;
+    word-break: break-all; line-height: 1.5; color: var(--ink);
+  }
+  .grid-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shortcut {
+    display: flex; align-items: center; justify-content: space-between; text-decoration: none;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px;
+  }
+  .shortcut:hover { border-color: var(--teal); }
+</style>
+</head>
+<body>
+<aside class="rail">
+  <div class="brand">
+    <div class="brand-icon">〰</div>
+    <div><h1>EchoCode</h1><small>百炼配音工作台</small></div>
+  </div>
+  <div class="status-pill"><span class="dot" id="credDot"></span><span id="credText">检测密钥中…</span></div>
+  <button class="nav-btn active" data-tab="studio">🎙 配音工作台</button>
+  <button class="nav-btn" data-tab="audition">🎵 音色库与试音</button>
+  <button class="nav-btn" data-tab="settings">⚙️ API 与设置</button>
+  <div class="rail-foot">
+    <a class="rail-link" href="https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota" target="_blank">🌐 百炼免费额度 ↗</a>
+    <a class="rail-link" href="https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key" target="_blank">🔑 API Key 管理 ↗</a>
+    <button class="rail-link" id="btnOpenFolderRail">📂 打开导出目录</button>
+    <button class="rail-link" id="btnQuit">⏻ 退出配音台</button>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="err-bar" id="errBar">
+    <span id="errMsg" style="flex:1"></span>
+    <button class="btn sm" onclick="switchTab('settings')">去设置检查</button>
+    <button class="btn sm" onclick="hideError()">关闭</button>
+  </div>
+
+  <!-- TAB 1: STUDIO -->
+  <section class="page active" id="page-studio">
+    <div class="topbar">
+      <div>
+        <div class="row">
+          <input class="title-input" id="projectName" value="科普视频配音" />
+          <span class="toast" id="toast"></span>
+        </div>
+        <div class="sub">整段直接合成，不乱切逗号句号，语气连贯不断层 · 自动输出精确时间轴与 SRT 字幕</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="seg-group" id="fmtSwitch">
+        <button class="seg-btn active" data-fmt="wav">WAV</button>
+        <button class="seg-btn" data-fmt="mp3">MP3</button>
+      </div>
+      <button class="btn primary" id="btnSynthAll">✨ 合成配音</button>
+      <button class="btn" id="btnExport">📦 导出音频与时间轴</button>
+    </div>
+
+    <div class="split">
+      <div class="col">
+        <div class="row" style="padding:10px 18px 0">
+          <strong id="editorModeTitle">文案编辑（整段自然合成）</strong>
+          <div class="spacer"></div>
+          <button class="btn sm" id="btnSample">填入示例文案</button>
+          <button class="btn sm" id="btnSplit" style="display:none">按空行拆段</button>
+          <button class="btn sm" id="btnMerge" style="display:none">合并回整段</button>
+          <button class="btn sm" id="btnAddBlock">+ 添加角色段落</button>
+        </div>
+        <div class="scroll" id="blocksContainer"></div>
+      </div>
+
+      <div class="col right">
+        <div style="padding:14px 16px; border-bottom:1px solid var(--border)">
+          <audio id="mainAudio" controls style="width:100%; height:36px"></audio>
+          <div class="row" style="margin-top:8px; font-size:12px; color:var(--dim)">
+            <span id="metaSummary">尚未合成</span>
+            <div class="spacer"></div>
+            <span id="exportBadge" style="color:var(--teal)"></span>
+          </div>
+        </div>
+        <div class="row" style="padding:9px 14px; border-bottom:1px solid var(--border)">
+          <div class="seg-group" id="previewTabs">
+            <button class="seg-btn active" data-p="sentences">逐句时间轴</button>
+            <button class="seg-btn" data-p="txt">TXT</button>
+            <button class="seg-btn" data-p="srt">SRT</button>
+            <button class="seg-btn" data-p="json">JSON</button>
+          </div>
+          <div class="spacer"></div>
+          <button class="btn sm" id="btnCopyPreview">复制</button>
+        </div>
+        <div class="scroll" style="background:var(--paper)" id="previewBody">
+          <div style="text-align:center; color:var(--dim); padding:48px 16px">
+            合成后会在这里自动生成精确时间轴。<br />点击任意一句可直接跳到那一秒试听。
+          </div>
+        </div>
+        <div style="padding:12px 14px; border-top:1px solid var(--border); background:#fff">
+          <div class="row" style="margin-bottom:8px; font-size:12px">
+            <label><input type="checkbox" id="chkTxt" checked /> 时间轴 TXT</label>
+            <label><input type="checkbox" id="chkSrt" checked /> SRT 字幕</label>
+            <label><input type="checkbox" id="chkJson" checked /> AI JSON</label>
+            <div class="spacer"></div>
+            <select id="exportMode" style="display:none; font-size:12px; padding:3px 6px">
+              <option value="merged">整轨音频</option>
+              <option value="per_segment">按段拆分</option>
+              <option value="both">整轨+分段</option>
+            </select>
+          </div>
+          <div class="row">
+            <button class="btn primary" style="flex:1" id="btnCopyAI">✨ 复制时间轴给 AI</button>
+            <button class="btn" id="btnOpenFolder">📂 打开目录</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: AUDITION -->
+  <section class="page" id="page-audition">
+    <div class="topbar" style="flex-direction:column; align-items:stretch; gap:10px">
+      <div class="row">
+        <div>
+          <strong style="font-size:17px" id="voiceCountTitle">百炼音色库与试音台</strong>
+          <div class="sub">「▶ 样音」播官方免费样音（0 额度）；「🎙 试读台词」按下方语气与语速实时调 API 试听。</div>
+        </div>
+        <div class="spacer"></div>
+        <audio id="auditionAudio" controls style="height:30px; display:none"></audio>
+        <button class="btn primary" id="btnAddCustom">+ 添加自定义音色</button>
+      </div>
+      <div class="row" style="background:var(--paper); padding:10px; border-radius:10px">
+        <input type="text" id="auditionText" style="flex:1" value="大家好，欢迎来到今天的科普时间。这句试音台词用来听音色质感、语速和自然停顿的效果。" />
+        <select id="auditionTone"></select>
+        <span style="font-size:12px; color:var(--dim)">语速</span>
+        <input type="range" id="auditionRate" min="0.5" max="2.0" step="0.05" value="1.0" style="width:90px" />
+        <span id="auditionRateVal" style="font-family:Consolas,monospace; width:36px">1×</span>
+      </div>
+      <div class="row">
+        <input type="text" id="voiceSearch" placeholder="搜索音色、特点、男/女、方言…" style="width:220px" />
+        <div class="row" id="categoryChips" style="gap:6px"></div>
+      </div>
+    </div>
+    <div class="scroll"><div class="grid-voices" id="voicesGrid"></div></div>
+  </section>
+
+  <!-- TAB 3: SETTINGS -->
+  <section class="page" id="page-settings">
+    <div class="scroll" style="max-width:860px">
+      <h2 style="margin:6px 0 16px">API 与系统设置</h2>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <strong>🔑 阿里云百炼 API 连接</strong>
+          <div class="spacer"></div>
+          <span class="badge" id="settingsCredBadge">未配置</span>
+        </div>
+        <div class="sub" style="margin-bottom:12px">Windows 上使用系统原生 DPAPI 加密保存密钥，绝不明文落盘或上传。</div>
+        <div class="grid-2" style="margin-bottom:10px">
+          <div>
+            <div class="sub" style="margin-bottom:4px">北京业务空间 ID</div>
+            <input type="text" id="inpWorkspace" placeholder="例如 llm-xxxx" style="width:100%" />
+          </div>
+          <div>
+            <div class="sub" style="margin-bottom:4px">语音合成模型</div>
+            <select id="selModel" style="width:100%"></select>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <div class="sub" style="margin-bottom:4px">百炼 API Key</div>
+          <input type="password" id="inpApiKey" placeholder="粘贴 sk- 开头的百炼 API Key（留空保持当前已存密钥）" style="width:100%" />
+        </div>
+        <div class="row">
+          <button class="btn primary" id="btnSaveCreds">加密保存密钥</button>
+          <button class="btn" id="btnTestConn">🩺 测试连接 & 异常诊断</button>
+        </div>
+        <div id="testResult" style="margin-top:12px; display:none; padding:11px 13px; border-radius:10px"></div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block; margin-bottom:10px">🌐 百炼控制台快捷直达</strong>
+        <div class="grid-2">
+          <a class="shortcut" href="https://bailian.console.aliyun.com/cn-beijing/costing-balance/free-quota" target="_blank"><div><strong>免费额度 & 用完即停</strong><div class="sub">查看 90 天免费额度与到期日</div></div><span>↗</span></a>
+          <a class="shortcut" href="https://bailian.console.aliyun.com/cn-beijing/costing-balance/usage-statistics" target="_blank"><div><strong>模型用量统计</strong><div class="sub">查 qwen-audio-3.1-tts-flash 消耗</div></div><span>↗</span></a>
+          <a class="shortcut" href="https://bailian.console.aliyun.com/cn-beijing/model/settings/api-key" target="_blank"><div><strong>API Key 管理</strong><div class="sub">查密钥权限、有效期或重建</div></div><span>↗</span></a>
+          <a class="shortcut" href="https://help.aliyun.com/zh/model-studio/qwen-audio-tts-voice-list" target="_blank"><div><strong>官方音色库文档</strong><div class="sub">浏览全部官方音色 ID 与方言支持</div></div><span>↗</span></a>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block; margin-bottom:8px">📂 配音导出目录</strong>
+        <div class="row">
+          <input type="text" id="inpOutputRoot" style="flex:1" />
+          <button class="btn" id="btnSaveOutput">保存目录</button>
+          <button class="btn" id="btnOpenFolderSettings">打开目录</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const TOKEN = "__ECHO_TOKEN__";
+const TONES = [
+  { id: "science", name: "科普讲解", instr: "用清晰自然的普通话讲解科普，条理分明，重点词略微加重，节奏明快不拖沓。" },
+  { id: "none", name: "原声自然", instr: "" },
+  { id: "chat", name: "自然聊天", instr: "用自然普通话轻松聊天，语调有起伏，重点前稍作停顿，避免机械播音腔。" },
+  { id: "warm", name: "温柔陪伴", instr: "用温柔亲切的普通话轻声说，带一点笑意，温暖有耐心，短句间留出自然呼吸。" },
+  { id: "brief", name: "干练汇报", instr: "用干练清晰的普通话汇报重点，数字与转折自然加重，句末利落不拖音。" },
+  { id: "story", name: "故事旁白", instr: "用有画面感的普通话娓娓道来，抑扬顿挫自然，关键处适当放慢增强代入感。" },
+  { id: "lively", name: "热情活力", instr: "用轻快热情的普通话表达，元气饱满有感染力，语气上扬活泼。" },
+  { id: "news", name: "新闻播报", instr: "用标准沉稳的普通话播报，吐字清晰稳定，语气客观大方。" },
+  { id: "custom", name: "自定义指令", instr: "" }
+];
+const TAGS = [
+  ["兴奋", "[excited]"], ["好奇", "[curious]"], ["严肃", "[serious]"], ["惊叹", "[amazed]"],
+  ["加快", "[very fast]"], ["放慢", "[very slowly]"], ["轻声", "[whispers]"], ["笑声", "[laughing]"], ["叹气", "[sighing]"]
+];
+const CATEGORIES = ["全部", "★ 收藏", "推荐精选", "旁白科普", "温暖陪伴", "有声故事", "方言多语", "童声角色", "英文双语", "自定义"];
+
+let S = {
+  voices: [], prefs: { favorites: [], custom_voices: [], model: "qwen-audio-3.1-tts-flash", output_root: "" },
+  format: "wav", previewTab: "sentences", category: "推荐精选", defaultVoice: "longyan_v3.1",
+  blocks: [{ id: 1, note: "", text: "", voice_id: "longyan_v3.1", tone: "science", custom_instr: "", rate: 1.0, pitch: 1.0, target_seconds: "", clip_id: null, duration_ms: 0, sentences: [], tokens: 0 }],
+  combinedSentences: [], previewTxt: "", previewSrt: "", previewJson: "", lastExport: null, nextId: 2
+};
+
+async function api(path, body) {
+  const opts = { headers: { "X-Echo-Token": TOKEN } };
+  if (body !== undefined) { opts.method = "POST"; opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  const res = await fetch(path, opts);
+  const data = await res.json();
+  if (!res.ok || data.ok === false) throw new Error(data.error || "请求失败");
+  return data;
+}
+function showError(msg) { document.getElementById("errMsg").textContent = msg; document.getElementById("errBar").classList.add("show"); }
+function hideError() { document.getElementById("errBar").classList.remove("show"); }
+function toast(msg) {
+  const el = document.getElementById("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 3500);
+}
+function fmtClock(ms) {
+  ms = Math.max(0, Math.round(ms));
+  const m = String(Math.floor(ms / 60000)).padStart(2, "0");
+  const s = String(Math.floor((ms % 60000) / 1000)).padStart(2, "0");
+  const c = String(Math.floor((ms % 1000) / 10)).padStart(2, "0");
+  return `${m}:${s}.${c}`;
+}
+function toneInstr(toneId, custom) {
+  if (toneId === "custom") return custom || "";
+  return (TONES.find(t => t.id === toneId) || { instr: "" }).instr;
+}
+function switchTab(tab) {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + tab));
+}
+
+function renderBlocks() {
+  const multi = S.blocks.length > 1;
+  document.getElementById("editorModeTitle").textContent = multi ? `多角色 / 分镜段落（共 ${S.blocks.length} 段）` : "文案编辑（整段自然合成）";
+  document.getElementById("btnMerge").style.display = multi ? "" : "none";
+  document.getElementById("exportMode").style.display = multi ? "" : "none";
+  document.getElementById("btnSplit").style.display = (!multi && S.blocks[0].text.includes("\n\n")) ? "" : "none";
+
+  const box = document.getElementById("blocksContainer");
+  box.innerHTML = "";
+  const quickVoices = S.voices.filter(v => S.prefs.favorites.includes(v.id) || v.category === "推荐精选");
+
+  S.blocks.forEach((b, idx) => {
+    const card = document.createElement("div"); card.className = "card";
+    const optsHtml = quickVoices.map(v => `<option value="${v.id}" ${v.id === b.voice_id ? "selected" : ""}>${v.name}（${v.gender}）</option>`).join("")
+      + (!quickVoices.some(v => v.id === b.voice_id) ? `<option value="${b.voice_id}" selected>${(S.voices.find(x => x.id === b.voice_id)?.name || b.voice_id)}</option>` : "");
+    const toneHtml = TONES.map(t => `<option value="${t.id}" ${t.id === b.tone ? "selected" : ""}>${t.name}</option>`).join("");
+    let durBadge = "";
+    if (b.duration_ms > 0) {
+      const sec = (b.duration_ms / 1000).toFixed(2);
+      if (b.target_seconds && Number(b.target_seconds) > 0) {
+        const diff = b.duration_ms / 1000 - Number(b.target_seconds);
+        const cls = Math.abs(diff) <= 0.35 ? "badge" : "badge warn";
+        const lbl = Math.abs(diff) <= 0.35 ? `${sec}s · 已对齐` : (diff > 0 ? `${sec}s · 超长 +${diff.toFixed(2)}s` : `${sec}s · 偏短 ${diff.toFixed(2)}s`);
+        durBadge = `<span class="${cls}">${lbl}</span>`;
+      } else { durBadge = `<span class="badge">${sec}s</span>`; }
+    }
+    card.innerHTML = `
+      <div class="row" style="margin-bottom:8px">
+        ${multi ? `<span class="badge">#${String(idx + 1).padStart(2, "0")}</span><input type="text" placeholder="镜头备注（可选）" value="${b.note.replace(/"/g, "&quot;")}" data-k="note" style="width:140px" />` : ""}
+        <select data-k="voice_id">${optsHtml}</select>
+        <select data-k="tone">${toneHtml}</select>
+        <div class="spacer"></div>
+        ${durBadge}
+        ${multi ? `<button class="btn sm" data-act="del">删除</button>` : ""}
+      </div>
+      ${b.tone === "custom" ? `<input type="text" data-k="custom_instr" placeholder="输入语气或方言指令（最多 100 权重字符）" value="${b.custom_instr.replace(/"/g, "&quot;")}" style="width:100%; margin-bottom:8px" />` : ""}
+      <div class="row" style="margin-bottom:8px; font-size:12px; color:var(--dim)">
+        <span>语速</span><input type="range" min="0.5" max="2.0" step="0.05" value="${b.rate}" data-k="rate" style="width:95px" /><strong style="width:34px; color:var(--ink)">${b.rate}×</strong>
+        <span>音调</span><input type="range" min="0.7" max="1.3" step="0.05" value="${b.pitch}" data-k="pitch" style="width:70px" /><strong style="width:26px; color:var(--ink)">${b.pitch}</strong>
+        ${multi ? `<span>目标秒</span><input type="number" step="0.5" min="0" value="${b.target_seconds}" data-k="target_seconds" style="width:58px" />` : ""}
+      </div>
+      <div class="row" style="margin-bottom:8px; gap:5px">
+        ${TAGS.map(([lbl, tg]) => `<button class="chip" data-tag="${tg}">${lbl}</button>`).join("")}
+      </div>
+      <textarea data-k="text" placeholder="把配音文案直接粘贴在这里…无需手动拆句，百炼会整段连贯合成并自动生成逐句时间轴。"></textarea>
+      <div class="row" style="margin-top:6px; font-size:11.5px; color:var(--dim)">
+        <span>${b.text.trim().length} 字</span>
+        <div class="spacer"></div>
+        ${multi ? `<button class="btn sm" data-act="synthOne">▶ 合成并试听此段</button>` : ""}
+      </div>`;
+    const ta = card.querySelector("textarea"); ta.value = b.text;
+    card.querySelectorAll("[data-k]").forEach(el => {
+      el.addEventListener("input", e => {
+        const k = el.dataset.k;
+        b[k] = (k === "rate" || k === "pitch") ? Number(el.value) : el.value;
+        b.clip_id = null;
+        if (k === "tone" || k === "rate" || k === "pitch") renderBlocks();
+        else if (k === "text") document.getElementById("btnSplit").style.display = (!multi && b.text.includes("\n\n")) ? "" : "none";
+      });
+    });
+    card.querySelectorAll("[data-tag]").forEach(btn => btn.onclick = () => { b.text += btn.dataset.tag; b.clip_id = null; renderBlocks(); });
+    const del = card.querySelector("[data-act='del']");
+    if (del) del.onclick = () => { S.blocks.splice(idx, 1); renderBlocks(); };
+    const s1 = card.querySelector("[data-act='synthOne']");
+    if (s1) s1.onclick = () => synthBlock(b, true);
+    box.appendChild(card);
+  });
+}
+
+async function synthBlock(b, autoPlay) {
+  hideError();
+  const data = await api("/api/synth", {
+    text: b.text, voice_id: b.voice_id, model: S.prefs.model, format: S.format,
+    rate: b.rate, pitch: b.pitch, instruction: toneInstr(b.tone, b.custom_instr)
+  });
+  b.clip_id = data.clip_id; b.duration_ms = data.duration_ms; b.sentences = data.sentences; b.tokens = data.total_tokens; b.audio_url = data.audio_url;
+  renderBlocks();
+  if (autoPlay) { const a = document.getElementById("mainAudio"); a.src = data.audio_url; a.play(); }
+  return data;
+}
+
+function rebuildPreview() {
+  let cursor = 0, all = [], tokens = 0;
+  S.blocks.forEach(b => {
+    if (!b.sentences || !b.sentences.length) return;
+    b.sentences.forEach(s => all.push({ text: s.text, begin_ms: s.begin_ms + cursor, end_ms: s.end_ms + cursor, duration_ms: s.duration_ms }));
+    cursor += b.duration_ms; tokens += b.tokens || 0;
+  });
+  S.combinedSentences = all;
+  S.previewTxt = all.map(s => `[${fmtClock(s.begin_ms)} -> ${fmtClock(s.end_ms)}] (${(s.duration_ms/1000).toFixed(2)}s) ${s.text}`).join("\n");
+  S.previewSrt = all.map((s, i) => `${i+1}\n${fmtClock(s.begin_ms)} --> ${fmtClock(s.end_ms)}\n${s.text}\n`).join("\n");
+  S.previewJson = JSON.stringify({ total_duration_ms: cursor, sentences: all }, null, 2);
+  document.getElementById("metaSummary").textContent = all.length ? `共 ${all.length} 句 · 总时长 ${fmtClock(cursor)} · ${tokens} Token` : "尚未合成";
+  renderPreview();
+}
+
+function renderPreview() {
+  const body = document.getElementById("previewBody");
+  if (!S.combinedSentences.length) {
+    body.innerHTML = `<div style="text-align:center; color:var(--dim); padding:48px 16px">合成后会在这里自动生成精确时间轴。<br />点击任意一句可直接跳到那一秒试听。</div>`;
+    return;
+  }
+  if (S.previewTab === "sentences") {
+    body.innerHTML = S.combinedSentences.map((s, i) => `
+      <button class="cue" data-begin="${s.begin_ms}">
+        <div class="cue-time">${fmtClock(s.begin_ms)}<div style="color:var(--dim)">${(s.duration_ms/1000).toFixed(2)}s</div></div>
+        <div style="flex:1">${s.text}</div>
+      </button>`).join("");
+    body.querySelectorAll(".cue").forEach(btn => btn.onclick = () => {
+      const a = document.getElementById("mainAudio");
+      a.currentTime = Number(btn.dataset.begin) / 1000;
+      a.play();
+    });
+  } else {
+    const content = S.previewTab === "txt" ? S.previewTxt : (S.previewTab === "srt" ? S.previewSrt : S.previewJson);
+    body.innerHTML = `<pre class="code"></pre>`;
+    body.querySelector("pre").textContent = content;
+  }
+}
+
+function renderVoices() {
+  document.getElementById("voiceCountTitle").textContent = `百炼音色库与试音台（内置 ${S.voices.length} 个官方 3.1 音色）`;
+  const q = document.getElementById("voiceSearch").value.trim().toLowerCase();
+  const list = S.voices.filter(v => {
+    const catOk = S.category === "全部" ? true : (S.category === "★ 收藏" ? S.prefs.favorites.includes(v.id) : (S.category === "自定义" ? v.isCustom : v.category === S.category));
+    if (!catOk) return false;
+    return !q || `${v.name} ${v.id} ${v.gender} ${v.traits} ${v.scenario} ${v.category}`.toLowerCase().includes(q);
+  });
+  const grid = document.getElementById("voicesGrid");
+  grid.innerHTML = list.map(v => {
+    const fav = S.prefs.favorites.includes(v.id);
+    return `<div class="card" style="margin:0">
+      <div class="row" style="margin-bottom:6px">
+        <strong style="font-size:15px">${v.name}</strong>
+        <span class="chip">${v.gender}</span>
+        ${v.id === S.defaultVoice ? `<span class="badge">当前选用</span>` : ""}
+        <div class="spacer"></div>
+        <button class="btn sm" data-fav="${v.id}" style="border:none">${fav ? "★" : "☆"}</button>
+      </div>
+      <div style="font-size:12.5px; margin-bottom:4px">${v.traits}</div>
+      <div class="sub" style="margin-bottom:4px">${v.scenario}</div>
+      <div style="font-family:Consolas,monospace; font-size:11px; color:var(--dim); margin-bottom:10px">${v.id}</div>
+      <div class="row">
+        ${v.sampleURL ? `<button class="btn sm" data-sample="${v.sampleURL}">▶ 样音</button>` : ""}
+        <button class="btn sm" data-live="${v.id}">🎙 试读台词</button>
+        <div class="spacer"></div>
+        <button class="btn sm primary" data-pick="${v.id}">选用</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  grid.querySelectorAll("[data-sample]").forEach(btn => btn.onclick = () => {
+    const a = document.getElementById("auditionAudio"); a.style.display = "inline-block"; a.src = btn.dataset.sample; a.play();
+  });
+  grid.querySelectorAll("[data-live]").forEach(btn => btn.onclick = async () => {
+    try {
+      hideError(); btn.disabled = true; btn.textContent = "试音中…";
+      const data = await api("/api/synth", {
+        text: document.getElementById("auditionText").value,
+        voice_id: btn.dataset.live, model: S.prefs.model, format: "wav",
+        rate: Number(document.getElementById("auditionRate").value),
+        instruction: toneInstr(document.getElementById("auditionTone").value, ""), word_timestamp_enabled: false
+      });
+      const a = document.getElementById("auditionAudio"); a.style.display = "inline-block"; a.src = data.audio_url; a.play();
+      toast("实时试音完成");
+    } catch (e) { showError(e.message); }
+    finally { btn.disabled = false; btn.textContent = "🎙 试读台词"; }
+  });
+  grid.querySelectorAll("[data-pick]").forEach(btn => btn.onclick = () => {
+    S.defaultVoice = btn.dataset.pick;
+    S.blocks[S.blocks.length - 1].voice_id = S.defaultVoice; S.blocks[S.blocks.length - 1].clip_id = null;
+    renderBlocks(); renderVoices(); switchTab("studio"); toast("已选用音色：" + S.defaultVoice);
+  });
+  grid.querySelectorAll("[data-fav]").forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.fav;
+    const set = new Set(S.prefs.favorites);
+    set.has(id) ? set.delete(id) : set.add(id);
+    S.prefs.favorites = [...set];
+    await api("/api/prefs", { favorites: S.prefs.favorites });
+    renderVoices(); renderBlocks();
+  });
+}
+
+async function init() {
+  document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.querySelectorAll("#fmtSwitch .seg-btn").forEach(b => b.onclick = () => {
+    S.format = b.dataset.fmt;
+    document.querySelectorAll("#fmtSwitch .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    S.blocks.forEach(blk => blk.clip_id = null);
+  });
+  document.querySelectorAll("#previewTabs .seg-btn").forEach(b => b.onclick = () => {
+    S.previewTab = b.dataset.p;
+    document.querySelectorAll("#previewTabs .seg-btn").forEach(x => x.classList.toggle("active", x === b));
+    renderPreview();
+  });
+  document.getElementById("auditionTone").innerHTML = TONES.filter(t => t.id !== "custom").map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+  document.getElementById("auditionRate").oninput = e => document.getElementById("auditionRateVal").textContent = e.target.value + "×";
+  document.getElementById("categoryChips").innerHTML = CATEGORIES.map(c => `<button class="chip ${c === S.category ? "active" : ""}" data-cat="${c}">${c}</button>`).join("");
+  document.querySelectorAll("#categoryChips .chip").forEach(b => b.onclick = () => {
+    S.category = b.dataset.cat;
+    document.querySelectorAll("#categoryChips .chip").forEach(x => x.classList.toggle("active", x === b));
+    renderVoices();
+  });
+  document.getElementById("voiceSearch").oninput = renderVoices;
+
+  const boot = await api("/api/bootstrap");
+  S.voices = boot.voices; S.prefs = boot.prefs;
+  document.getElementById("credDot").classList.toggle("ok", boot.has_credentials);
+  document.getElementById("credText").textContent = boot.has_credentials ? "百炼密钥已就绪" : "待配置 API Key";
+  document.getElementById("settingsCredBadge").textContent = boot.has_credentials ? "已加密保存" : "未配置";
+  document.getElementById("inpWorkspace").value = boot.workspace || "";
+  document.getElementById("inpOutputRoot").value = S.prefs.output_root || "";
+  document.getElementById("selModel").innerHTML = boot.models.map(m => `<option value="${m}" ${m === S.prefs.model ? "selected" : ""}>${m}</option>`).join("");
+
+  document.getElementById("btnSample").onclick = () => {
+    S.blocks = [{ id: S.nextId++, note: "", voice_id: S.defaultVoice, tone: "science", custom_instr: "", rate: 1.0, pitch: 1.0, target_seconds: "", clip_id: null, duration_ms: 0, sentences: [], tokens: 0,
+      text: "你有没有发现，做科普视频最头疼的往往不是写稿，而是配音和画面总是差那么半秒？\n今天我们用 EchoCode 配音台，把整段文案一次连贯合成，语气自然不断层，同时自动输出精确到百分之一秒的逐句时间轴和字幕文件。\n不管你是直接拖进剪映，还是交给 AI 帮你剪辑对齐，都省心很多。" }];
+    renderBlocks(); toast("已填入科普示例文案");
+  };
+  document.getElementById("btnAddBlock").onclick = () => {
+    const last = S.blocks[S.blocks.length - 1];
+    S.blocks.push({ id: S.nextId++, note: `段落 ${S.blocks.length + 1}`, text: "", voice_id: last.voice_id, tone: last.tone, custom_instr: "", rate: last.rate, pitch: 1.0, target_seconds: "", clip_id: null, duration_ms: 0, sentences: [], tokens: 0 });
+    renderBlocks();
+  };
+  document.getElementById("btnSplit").onclick = () => {
+    const src = S.blocks[0];
+    const parts = src.text.replace(/\r\n/g, "\n").split("\n\n").map(x => x.trim()).filter(Boolean);
+    if (parts.length < 2) return;
+    S.blocks = parts.map((p, i) => ({ id: S.nextId++, note: `段落 ${i + 1}`, text: p, voice_id: src.voice_id, tone: src.tone, custom_instr: src.custom_instr, rate: src.rate, pitch: src.pitch, target_seconds: "", clip_id: null, duration_ms: 0, sentences: [], tokens: 0 }));
+    renderBlocks(); toast(`已拆分为 ${parts.length} 个段落`);
+  };
+  document.getElementById("btnMerge").onclick = () => {
+    const f = S.blocks[0];
+    S.blocks = [{ ...f, id: S.nextId++, note: "", text: S.blocks.map(x => x.text.trim()).filter(Boolean).join("\n\n"), clip_id: null, duration_ms: 0, sentences: [] }];
+    renderBlocks(); toast("已合并回整段模式");
+  };
+  document.getElementById("btnSynthAll").onclick = async () => {
+    const btn = document.getElementById("btnSynthAll");
+    try {
+      hideError(); btn.disabled = true; btn.textContent = "合成中…";
+      for (const b of S.blocks) { if (b.text.trim()) await synthBlock(b, false); }
+      rebuildPreview();
+      if (S.blocks.length === 1 && S.blocks[0].audio_url) document.getElementById("mainAudio").src = S.blocks[0].audio_url;
+      toast("合成完成");
+    } catch (e) { showError(e.message); }
+    finally { btn.disabled = false; btn.textContent = "✨ 合成配音"; }
+  };
+  document.getElementById("btnExport").onclick = async () => {
+    const btn = document.getElementById("btnExport");
+    try {
+      hideError(); btn.disabled = true; btn.textContent = "导出中…";
+      const res = await api("/api/export", {
+        project_name: document.getElementById("projectName").value,
+        format: S.format, mode: S.blocks.length > 1 ? document.getElementById("exportMode").value : "merged",
+        model: S.prefs.model,
+        write_txt: document.getElementById("chkTxt").checked,
+        write_srt: document.getElementById("chkSrt").checked,
+        write_json: document.getElementById("chkJson").checked,
+        blocks: S.blocks.map(b => ({ note: b.note, text: b.text, voice_id: b.voice_id, rate: b.rate, pitch: b.pitch, instruction: toneInstr(b.tone, b.custom_instr), target_seconds: b.target_seconds || null, clip_id: b.clip_id }))
+      });
+      S.lastExport = res; S.combinedSentences = res.sentences; S.previewTxt = res.timestamps_text; S.previewSrt = res.srt_text; S.previewJson = res.json_text;
+      if (res.master_audio_url) document.getElementById("mainAudio").src = res.master_audio_url;
+      document.getElementById("metaSummary").textContent = `共 ${res.sentences.length} 句 · 总时长 ${res.total_duration_clock}`;
+      document.getElementById("exportBadge").textContent = "已导出";
+      renderPreview(); toast("导出成功：" + res.folder);
+    } catch (e) { showError(e.message); }
+    finally { btn.disabled = false; btn.textContent = "📦 导出音频与时间轴"; }
+  };
+  document.getElementById("btnCopyPreview").onclick = () => {
+    const content = S.previewTab === "srt" ? S.previewSrt : (S.previewTab === "json" ? S.previewJson : S.previewTxt);
+    navigator.clipboard.writeText(content); toast("已复制当前预览内容");
+  };
+  document.getElementById("btnCopyAI").onclick = () => {
+    const lines = ["这是由 EchoCode 配音工作台生成的配音素材与精确时间轴："];
+    if (S.lastExport) {
+      lines.push(`- 导出目录：\`${S.lastExport.folder}\``);
+      if (S.lastExport.audio_path) lines.push(`- 配音文件：\`${S.lastExport.audio_path}\``);
+      if (S.lastExport.timestamps_txt) lines.push(`- 时间轴文本：\`${S.lastExport.timestamps_txt}\``);
+      if (S.lastExport.subtitles_srt) lines.push(`- 字幕文件：\`${S.lastExport.subtitles_srt}\``);
+      if (S.lastExport.timeline_json) lines.push(`- JSON 清单：\`${S.lastExport.timeline_json}\``);
+    }
+    lines.push("", S.previewTxt);
+    navigator.clipboard.writeText(lines.join("\n")); toast("已复制路径与时间轴，直接粘贴给 AI 即可");
+  };
+  const openDir = () => api("/api/open-folder", {});
+  document.getElementById("btnOpenFolder").onclick = openDir;
+  document.getElementById("btnOpenFolderRail").onclick = openDir;
+  document.getElementById("btnOpenFolderSettings").onclick = openDir;
+  document.getElementById("btnQuit").onclick = async () => { await api("/api/shutdown", {}); window.close(); };
+
+  document.getElementById("btnAddCustom").onclick = async () => {
+    const id = prompt("请输入百炼音色 ID（voice 参数，例如复刻音色 ID）："); if (!id || !id.trim()) return;
+    const name = prompt("请给这个音色起个显示名称：", id.trim()) || id.trim();
+    const list = [...(S.prefs.custom_voices || []).filter(x => x.id !== id.trim()), { id: id.trim(), name: name.trim(), model: S.prefs.model, gender: "自定义", category: "自定义", traits: "自定义/复刻音色", scenario: "自定义扩展", sampleURL: "", isCustom: true }];
+    const res = await api("/api/prefs", { custom_voices: list, favorites: [...new Set([...S.prefs.favorites, id.trim()])] });
+    S.voices = res.voices; S.prefs = res.prefs; renderVoices(); renderBlocks(); toast("已添加自定义音色");
+  };
+  document.getElementById("btnSaveCreds").onclick = async () => {
+    try {
+      hideError();
+      const res = await api("/api/credentials", { workspace: document.getElementById("inpWorkspace").value, api_key: document.getElementById("inpApiKey").value, model: document.getElementById("selModel").value });
+      document.getElementById("inpApiKey").value = "";
+      document.getElementById("credDot").classList.add("ok");
+      document.getElementById("credText").textContent = "百炼密钥已就绪";
+      document.getElementById("settingsCredBadge").textContent = "已加密保存";
+      toast(res.message);
+    } catch (e) { showError(e.message); }
+  };
+  document.getElementById("btnTestConn").onclick = async () => {
+    const box = document.getElementById("testResult"); const btn = document.getElementById("btnTestConn");
+    btn.disabled = true; btn.textContent = "检测中…"; box.style.display = "block";
+    try {
+      const res = await api("/api/test", { model: document.getElementById("selModel").value, voice_id: S.defaultVoice });
+      box.style.background = "var(--mint)"; box.innerHTML = `<strong>✅ ${res.title}</strong><div class="sub">${res.detail}</div>`;
+    } catch (e) {
+      box.style.background = "var(--err)"; box.innerHTML = `<strong>❌ ${e.message}</strong>`;
+    } finally { btn.disabled = false; btn.textContent = "🩺 测试连接 & 异常诊断"; }
+  };
+  document.getElementById("btnSaveOutput").onclick = async () => {
+    const res = await api("/api/prefs", { output_root: document.getElementById("inpOutputRoot").value.trim() });
+    S.prefs = res.prefs; toast("导出目录已保存");
+  };
+
+  renderBlocks(); renderVoices();
+}
+init().catch(e => showError(e.message));
+</script>
+</body>
+</html>

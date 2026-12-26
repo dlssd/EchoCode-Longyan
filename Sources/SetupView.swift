@@ -8,7 +8,7 @@ struct SetupView: View {
   @ViewState private var existing = Installer.fm.fileExists(atPath: Installer.folder.path)
   var body: some View {
     VStack(alignment: .leading, spacing: 9) {
-      Text("适配 Apple 芯片版 T3 Code (Beta) 0.1.16。如当前 T3 朗读正常，这里无需任何操作。")
+      Text("配音工作台原生支持 Apple 芯片与 Intel Mac。下方可选的 T3 前端安装器仅适配 Apple 芯片版 T3 Code (Beta) 0.1.16；如当前 T3 朗读正常，这里无需操作。")
         .font(.caption)
         .foregroundStyle(Color.dim)
         .fixedSize(horizontal: false, vertical: true)
