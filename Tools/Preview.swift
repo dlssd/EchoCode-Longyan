@@ -7,7 +7,8 @@ import SwiftUI
 
     let studio = StudioModel()
     studio.hasSavedCredentials = true
-    studio.workspaceID = "llm-demo"
+    studio.workspaceID = "llm-example-workspace"
+    studio.outputRootPath = "~/Documents/EchoCode配音"
     studio.blocks = [
       ScriptBlock(
         text: StudioModel.sampleScript,
@@ -26,9 +27,9 @@ import SwiftUI
     studio.previewTxt = "[00:00.00 -> 00:04.92] (4.92s) 你有没有发现..."
 
     let tabs: [(StudioTab, String)] = [
-      (.studio, ".build/preview-studio.png"),
-      (.audition, ".build/preview-audition.png"),
-      (.settings, ".build/preview-settings.png"),
+      (.studio, "docs/studio-zh.png"),
+      (.audition, "docs/audition-zh.png"),
+      (.settings, "docs/settings-zh.png"),
     ]
     for (tab, path) in tabs {
       studio.tab = tab
@@ -45,6 +46,6 @@ import SwiftUI
       try rep.representation(using: .png, properties: [:])!.write(
         to: URL(fileURLWithPath: path))
     }
-    print("Preview snapshots saved")
+    print("Public docs screenshots saved")
   }
 }

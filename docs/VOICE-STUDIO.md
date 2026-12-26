@@ -28,12 +28,11 @@
 
 5. **双向 AI 联动（无需自己敲终端）**
    - **工作台导出 → 发给 AI**：一键「复制时间轴给 AI」，把音频路径、时间轴和字幕清单直接贴进 T3 Code / GPT / Claude。
-   - **AI 直接调用本机配音**：内置本机桥接工具 `/Users/dlss/Library/Application Support/EchoCode/echo-voice`，把「AI 调用说明」发给任意 AI，AI 就能直接调用百炼生成多音色配音与精确时间轴。
+   - **AI 直接调用本机配音**：内置本机桥接工具 `~/Library/Application Support/EchoCode/echo-voice`，把「AI 调用说明」发给任意 AI，AI 就能直接调用百炼生成多音色配音与精确时间轴。
 
-## 文件位置
+## 默认文件位置
 
 - 应用程序：`/Applications/EchoCode.app`
-- 源码分支：`~/Projects/EchoCode-Longyan`（分支 `feat/voice-studio`，`main` 保持原 v0.6.0 不变）
 - 默认配音导出目录：`~/Documents/EchoCode配音/`（含 `AI调用说明.md`）
 - 本机 AI 配音桥接：`~/Library/Application Support/EchoCode/echo-voice`
-- T3 Code 隔离朗读组件：`~/Library/Application Support/EchoCode/T3Longyan`（未受任何影响）
+- T3 Code 隔离朗读组件：`~/Library/Application Support/EchoCode/T3Longyan`（独立运行，互不干扰）
