@@ -5,9 +5,11 @@ cd "$(dirname "$0")/.."
 app=.build/EchoCode.app
 codesign --verify --strict "$app"
 codesign --verify --strict "$app/Contents/Resources/T3Longyan"
+codesign --verify --strict "$app/Contents/Resources/echo-voice"
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
 name="EchoCode-Longyan-$version-arm64.dmg"
 stage=$(mktemp -d .build/package.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
 ditto --norsrc --noextattr "$app" "$stage/EchoCode.app"
 cp Tools/QuickStart.txt "$stage/使用说明 - Quick Start.txt"
 ln -s /Applications "$stage/Applications"

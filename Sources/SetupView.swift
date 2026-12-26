@@ -8,33 +8,39 @@ struct SetupView: View {
   @ViewState private var existing = Installer.fm.fileExists(atPath: Installer.folder.path)
   var body: some View {
     VStack(alignment: .leading, spacing: 9) {
-      Divider()
-      Text("T3 Code 朗读按钮 · 可选").font(.headline)
-      Text("适配 Apple 芯片版 T3 Code (Beta) 0.1.16。安装会在本机生成约 156 MB 的前端副本，并注册只在朗读时运行的用户工具。请只信任你审阅过的前端。")
-        .font(.callout).fixedSize(horizontal: false, vertical: true)
+      Text("适配 Apple 芯片版 T3 Code (Beta) 0.1.16。如当前 T3 朗读正常，这里无需任何操作。")
+        .font(.caption)
+        .foregroundStyle(Color.dim)
+        .fixedSize(horizontal: false, vertical: true)
       HStack {
         if existing {
-          Button("复制前端路径") {
+          Button("复制 T3 前端路径") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(Installer.folder.path, forType: .string)
             status = "在 T3「查看 → 使用自定义前端」粘贴路径，启用后选择「百炼云端 · 龙颜」。"
-          }.buttonStyle(.borderedProminent)
-          if installed { Button("停用并移除") { confirm = true } }
+          }.buttonStyle(.bordered)
+          if installed { Button("停用并移除 T3 组件") { confirm = true }.buttonStyle(.bordered) }
         } else {
-          Button("安装 T3 朗读组件") { run(false) }.buttonStyle(.borderedProminent)
+          Button("安装 T3 朗读组件") { run(false) }.buttonStyle(.bordered)
         }
         if busy { ProgressView().controlSize(.small) }
-        Link("使用说明", destination: URL(string: "https://github.com/dlssd/EchoCode-Longyan#readme")!)
+        Link("查看原项目说明", destination: URL(string: "https://github.com/dlssd/EchoCode-Longyan#readme")!)
+          .font(.callout)
       }.disabled(busy)
       Text(
-        status.isEmpty ? (existing ? "已有前端。复制路径，在 T3「查看 → 使用自定义前端」中启用。" : "只使用简报功能时无需安装。") : status
+        status.isEmpty
+          ? (existing ? "状态：已检测到本机 T3-Longyan 自定义前端。" : "状态：未安装 T3 前端组件（仅使用配音台无需安装）。")
+          : status
       )
-      .font(.callout).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+      .font(.caption)
+      .foregroundStyle(Color.dim)
+      .fixedSize(horizontal: false, vertical: true)
+      .textSelection(.enabled)
     }.alert("已经在 T3 恢复内置前端了吗？", isPresented: $confirm) {
       Button("取消", role: .cancel) {}
       Button("已恢复，移除组件", role: .destructive) { run(true) }
     } message: {
-      Text("将停用按需启动工具，把组件和自定义前端移入废纸篓。保留钥匙串密钥和对话。")
+      Text("将停用按需启动工具，把组件和自定义前端移入废纸篓。保留钥匙串密钥和配音工作台数据。")
     }
   }
   private func run(_ remove: Bool) {

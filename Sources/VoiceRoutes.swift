@@ -1,5 +1,20 @@
 import Foundation
 
+enum AudioFormat: String, CaseIterable, Identifiable, Codable {
+  case wav = "wav"
+  case mp3 = "mp3"
+
+  var id: String { rawValue }
+  var title: String {
+    switch self {
+    case .wav: return "WAV（无损 · 剪辑首选）"
+    case .mp3: return "MP3（轻巧 · 通用分享）"
+    }
+  }
+  var shortTitle: String { rawValue.uppercased() }
+  var fileExtension: String { rawValue }
+}
+
 enum Delivery: String, CaseIterable {
   case report = "口语总结"
   case original = "照读原文"
@@ -39,6 +54,7 @@ enum Voice: String, CaseIterable {
         + suffix + ".wav")!
   }
 }
+
 enum Tone: String, CaseIterable {
   case friend = "自然聊天"
   case calm = "温柔陪伴"
@@ -51,17 +67,79 @@ enum Tone: String, CaseIterable {
     }
   }
 }
+
+struct SynthOptions: Equatable {
+  var model: String = "qwen-audio-3.1-tts-flash"
+  var voiceID: String = "longyan_v3.1"
+  var format: AudioFormat = .wav
+  var sampleRate: Int = 24000
+  var rate: Double = 1.0
+  var pitch: Double = 1.0
+  var volume: Int = 50
+  var instruction: String = ""
+  var wordTimestampEnabled: Bool = true
+  var sanitize: Bool = false
+
+  var clampedRate: Double { min(2.0, max(0.5, (rate * 100).rounded() / 100)) }
+  var clampedPitch: Double { min(2.0, max(0.5, (pitch * 100).rounded() / 100)) }
+  var clampedVolume: Int { min(100, max(0, volume)) }
+}
+
 struct CloudRoute {
   enum Target { case fish, qwen }
   var target: Target = .qwen
   var workspace = ""
   var voice: Voice = .yan
   var tone: Tone = .friend
+  var model: String = "qwen-audio-3.1-tts-flash"
+  var voiceIDOverride: String?
+  var instructionOverride: String?
+  var format: AudioFormat = .wav
+  var sampleRate: Int = 24000
+  var rate: Double = 1.0
+  var pitch: Double = 1.0
+  var volume: Int = 50
+  var wordTimestampEnabled: Bool = false
+
   var ready: Bool {
     target == .fish || workspace.trimmed.has("^[a-zA-Z0-9][a-zA-Z0-9-]{0,61}[a-zA-Z0-9]$")
   }
-  func request(text: String, key: String) throws -> URLRequest {
-    guard ready, !key.trimmed.isEmpty, !text.trimmed.isEmpty, text.count <= 1000 else {
+
+  var effectiveVoiceID: String {
+    let custom = voiceIDOverride?.trimmed ?? ""
+    return custom.isEmpty ? voice.code : custom
+  }
+
+  var effectiveInstruction: String {
+    if let override = instructionOverride {
+      return Self.clampInstruction(override)
+    }
+    return tone.instruction
+  }
+
+  static func clampInstruction(_ text: String, maxWeighted: Int = 100) -> String {
+    let trimmed = text.trimmed
+    guard !trimmed.isEmpty else { return "" }
+    var total = 0
+    var out = ""
+    for ch in trimmed {
+      var cost = 0
+      for scalar in ch.unicodeScalars {
+        let v = scalar.value
+        let isCJK =
+          (0x4E00...0x9FFF).contains(v) || (0x3400...0x4DBF).contains(v)
+          || (0xF900...0xFAFF).contains(v) || (0x20000...0x2A6DF).contains(v)
+        cost += isCJK ? 2 : 1
+      }
+      if total + cost > maxWeighted { break }
+      out.append(ch)
+      total += cost
+    }
+    return out
+  }
+
+  func request(text: String, key: String, maxLength: Int = 1000) throws -> URLRequest {
+    guard ready, !key.trimmed.isEmpty, !text.trimmed.isEmpty, text.count <= maxLength else {
       throw URLError(.badURL)
     }
     let endpoint: String
@@ -74,23 +152,41 @@ struct CloudRoute {
       endpoint =
         "https://" + workspace.trimmed
         + ".cn-beijing.maas.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthesizer"
+      var input: [String: Any] = [
+        "text": text,
+        "voice": effectiveVoiceID,
+        "format": format.rawValue,
+        "sample_rate": sampleRate,
+      ]
+      let r = min(2.0, max(0.5, (rate * 100).rounded() / 100))
+      let p = min(2.0, max(0.5, (pitch * 100).rounded() / 100))
+      let v = min(100, max(0, volume))
+      if abs(r - 1.0) > 0.001 { input["rate"] = r }
+      if abs(p - 1.0) > 0.001 { input["pitch"] = p }
+      if v != 50 { input["volume"] = v }
+      if wordTimestampEnabled { input["word_timestamp_enabled"] = true }
+      let instr = effectiveInstruction
+      if !instr.isEmpty { input["instruction"] = instr }
       json = [
-        "model": "qwen-audio-3.1-tts-flash",
-        "input": [
-          "text": text, "voice": voice.code, "format": "wav", "sample_rate": 24000,
-          "instruction": tone.instruction,
-        ],
+        "model": model.trimmed.isEmpty ? "qwen-audio-3.1-tts-flash" : model.trimmed,
+        "input": input,
       ]
     }
     guard let url = URL(string: endpoint) else { throw URLError(.badURL) }
     var req = URLRequest(url: url)
     req.httpMethod = "POST"
-    req.timeoutInterval = 60
+    req.timeoutInterval = 120
     req.setValue("application/json", forHTTPHeaderField: "Content-Type")
     req.setValue("Bearer " + key.trimmed, forHTTPHeaderField: "Authorization")
     req.httpBody = try JSONSerialization.data(withJSONObject: json)
     return req
   }
+
+  static func isAllowedAudioURL(_ url: URL) -> Bool {
+    guard url.scheme == "https", let host = url.host?.lowercased() else { return false }
+    return host.hasSuffix(".aliyuncs.com") || host.hasSuffix(".aliyuncs.com.cn")
+  }
+
   static func resultURL(_ data: Data) throws -> URL {
     struct Reply: Decodable {
       struct Output: Decodable {
@@ -100,9 +196,7 @@ struct CloudRoute {
       let output: Output
     }
     let url = try JSONDecoder().decode(Reply.self, from: data).output.audio.url
-    guard url.scheme == "https", let host = url.host,
-      host.hasSuffix(".aliyuncs.com") || host.hasSuffix(".aliyuncs.com.cn")
-    else { throw URLError(.badURL) }
+    guard isAllowedAudioURL(url) else { throw URLError(.badURL) }
     return url
   }
 }
